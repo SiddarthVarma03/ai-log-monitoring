@@ -6,6 +6,15 @@ The complete application was containerized using Docker and successfully deploye
 
 ---
 
+## Team
+
+CSCI 4253/5253 Data Center Scale Computing, Fall 2026, University of Colorado Boulder
+
+- Chushmitha Battula
+- Siddarth Varma Keerthipati
+
+---
+
 ## Project Overview
 
 Modern distributed systems generate large volumes of logs, making it difficult to manually identify failures and abnormal behavior.
@@ -445,11 +454,27 @@ Redis
 
 The complete local distributed architecture can be managed using Docker Compose.
 
+Create the shared Docker network first. The Compose file expects it to exist, so `docker compose up` fails without it:
+
+```bash
+docker network create ai-log-network
+```
+
+
 Start the stack:
 
 ```bash
 docker compose up -d
 ```
+
+Create the `incidents` table (required once, because nothing else creates it). The user and database names match `.env.example`; use your own values if you changed them:
+
+```bash
+docker exec -i postgres psql -U logadmin -d logmonitoring < database/init.sql
+```
+
+
+
 
 Check containers:
 
@@ -487,6 +512,14 @@ The Streamlit dashboard is available at:
 http://localhost:8501
 ```
 
+
+To see incidents, replay the HDFS logs. In a second terminal, from the project root and with the virtual environment from Python Setup active, run:
+
+```bash
+python3 producer/live_producer_100k.py
+```
+
+Stop it with Ctrl+C.
 ---
 
 # Kubernetes Deployment
@@ -543,7 +576,11 @@ Verify:
 kubectl get pods
 kubectl get pvc
 ```
+When `postgres-0` shows `1/1 Running`, create the `incidents` table (required once, because nothing else creates it):
 
+```bash
+kubectl exec -i postgres-0 -- psql -U logadmin -d logmonitoring < database/init.sql
+```
 ---
 
 ## Deploy Redis
@@ -723,6 +760,12 @@ Open:
 
 ```text
 http://localhost:8501
+```
+
+Keep both port-forwards running, each in its own terminal. Then replay the logs from the project root in another terminal, with the virtual environment active:
+
+```bash
+python3 producer/live_producer_100k.py
 ```
 
 ---
